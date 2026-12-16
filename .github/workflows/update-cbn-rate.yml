@@ -1,0 +1,76 @@
+name: Refresh CBN NFEM rate
+
+on:
+  schedule:
+    - cron: '15 17 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  update-cbn-rate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the website
+        uses: actions/checkout@v4
+
+      - name: Fetch the latest CBN NFEM rates
+        run: |
+          python - <<'PY'
+          import json
+          import urllib.request
+          from pathlib import Path
+
+          request = urllib.request.Request(
+              'https://www.cbn.gov.ng/api/GetAllNFEM_Rates',
+              headers={'User-Agent': 'Ecosphere-CBN-rate-updater'}
+          )
+          with urllib.request.urlopen(request, timeout=30) as response:
+              rows = json.load(response)
+
+          if not isinstance(rows, list) or not rows:
+              raise RuntimeError('CBN returned no NFEM rate rows')
+
+          history = []
+          for row in rows:
+              rate = float(row['weightedAvgRate'])
+              if rate > 0 and row.get('ratedate'):
+                  history.append({
+                      'ratedate': row['ratedate'],
+                      'weightedAvgRate': f'{rate:.4f}'
+                  })
+              if len(history) == 10:
+                  break
+
+          if not history:
+              raise RuntimeError('CBN returned no valid NFEM rate')
+
+          Path('cbn-rates.json').write_text(
+              json.dumps(history, indent=2) + '\n',
+              encoding='utf-8'
+          )
+          print(f"Latest CBN rate: {history[0]['weightedAvgRate']} on {history[0]['ratedate']}")
+          PY
+
+      - name: Save the updated rate file
+        id: save-rate
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add cbn-rates.json
+          if git diff --cached --quiet; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo 'The published CBN rate has not changed.'
+          else
+            git commit -m 'Update CBN NFEM rates'
+            git push origin HEAD:main
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish the updated site
+        if: steps.save-rate.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST repos/cegemenge/ecosphere-barbados-nigeria-website/pages/builds
