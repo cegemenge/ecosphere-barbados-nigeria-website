@@ -107,7 +107,7 @@ function updateCbnConversion() {
   cbnNgnOutput.value = cbnRate > 0 && Number.isFinite(dollars) ? formatNaira(dollars * cbnRate) : '';
 }
 cbnUsdInput.addEventListener('input', updateCbnConversion);
-fetch('https://www.cbn.gov.ng/api/GetAllNFEM_Rates', { cache: 'no-store' })
+fetch('cbn-rates.json?v=' + Date.now(), { cache: 'no-store' })
   .then(response => { if (!response.ok) throw new Error('CBN rate feed unavailable'); return response.json(); })
   .then(rows => {
     if (!Array.isArray(rows) || !rows.length) throw new Error('No CBN rate data');
