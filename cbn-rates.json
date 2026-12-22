@@ -1,5 +1,9 @@
 [
   {
+    "ratedate": "December-22-2026",
+    "weightedAvgRate": "1398.5854"
+  },
+  {
     "ratedate": "December-21-2026",
     "weightedAvgRate": "1398.6925"
   },
@@ -34,9 +38,5 @@
   {
     "ratedate": "December-09-2026",
     "weightedAvgRate": "1393.6736"
-  },
-  {
-    "ratedate": "December-08-2026",
-    "weightedAvgRate": "1389.9583"
   }
 ]
